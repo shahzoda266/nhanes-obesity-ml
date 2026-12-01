@@ -1,0 +1,6 @@
+model,candidates,CV AUC mean,CV AUC SD,train AUC,best hyperparameters,train-CV gap
+Baseline,1,0.5,0.0,0.5,{'strategy': 'prior'},0.0
+Logistic Regression,15,0.6345576773485944,0.01612459966486337,0.6578994748579641,"{'C': 0.1, 'l1_ratio': 0.5}",0.02334179750936971
+K-Nearest Neighbours,16,0.6160527059039509,0.011982683179015794,1.0,"{'n_neighbors': 151, 'p': 1, 'weights': 'distance'}",0.3839472940960491
+Random Forest,18,0.6290174438925193,0.008233339098152114,0.8564353509952763,"{'max_depth': 6, 'max_features': 'sqrt', 'min_samples_leaf': 5}",0.227417907102757
+Gradient Boosting,24,0.620633666488968,0.012665626468563854,0.7639923867338464,"{'l2_regularization': 1.0, 'learning_rate': 0.03, 'max_depth': 3, 'min_samples_leaf': 60}",0.1433587202448784

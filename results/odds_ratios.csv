@@ -1,0 +1,44 @@
+term,coefficient,odds ratio,label
+RIDRETH3_6.0,-0.7212517703886306,0.486143335093428,Ethnicity: NH Asian
+DMDEDUC2_5.0,-0.3129005519435644,0.7313226375675757,Education: College grad+
+DMDBORN4_2.0,-0.3044090721936744,0.737559089815749,Country of birth: outside US
+RIDRETH3_1.0,0.2971473112662131,1.3460135678071712,Ethnicity: Mexican American
+age_group_40-59,0.28466803773027305,1.3293206705615037,Age group: 40-59
+sodium_per_1000kcal,0.21419044912809598,1.2388585718624845,"Sodium per 1,000 kcal (per SD)"
+intake_vs_usual_3.0,0.19799215196575684,1.2189528274005736,Intake vs usual: much less
+RIDRETH3_4.0,0.17983410017253987,1.1970187614422836,Ethnicity: NH Black
+DR1TNUMF,-0.17644178123772394,0.8382475794711813,No. of foods reported (per SD)
+RIAGENDR_2.0,0.17605574651113964,1.1925045347650778,Sex: Female
+DMDHHSIZ,0.15291889649436943,1.165230470834268,Household size (per SD)
+RIDAGEYR,0.14726335534225243,1.1586590619071848,Age (per SD)
+fibre_per_1000kcal,-0.08811163845819028,0.9156586482973954,"Fibre per 1,000 kcal (per SD)"
+log_kcal,0.07755027440257019,1.0806365594503418,Energy (log kcal) (per SD)
+log_caffeine,0.07087678537843238,1.073448953113026,Caffeine (log) (per SD)
+pct_satfat,0.05854771509105568,1.0602955765875959,% energy from sat. fat (per SD)
+pct_alcohol,-0.055380723204361,0.9461248676829563,% energy from alcohol (per SD)
+DMDMARTZ_2.0,0.04536588608677062,1.0464106569748217,Marital status: widowed/divorced/sep.
+log_water,0.040116819786359954,1.040932368586848,Plain water (log) (per SD)
+INDFMPIR,-0.0397854688997039,0.9609955804789296,Income-to-poverty ratio (per SD)
+calcium_per_1000kcal,-0.031125938370154742,0.9693534865902957,"Calcium per 1,000 kcal (per SD)"
+pct_sugar,0.02756250374594225,1.0279458635664458,% energy from sugar (per SD)
+DMDEDUC2_3.0,-0.0229090168299033,0.9773514022570488,Education: High school
+vitc_per_1000kcal,-0.022876380789742624,0.9773832996571635,"Vitamin C per 1,000 kcal (per SD)"
+potassium_per_1000kcal,-0.01747839190427919,0.9826734691380483,"Potassium per 1,000 kcal (per SD)"
+intake_vs_usual_2.0,-0.016613156445342104,0.9835240810048115,Intake vs usual: usual
+weekend_recall_1,0.01046758064666837,1.010522557426145,Weekend recall: yes
+pct_protein,0.0056669904247437465,1.0056830781903618,% energy from protein (per SD)
+DMDMARTZ_3.0,-0.004952604123099683,0.9950596397992607,Marital status: never married
+pct_fat,0.001330981641154291,1.0013318677903247,% energy from fat (per SD)
+pct_carb,0.0,1.0,% energy from carbohydrate (per SD)
+chol_per_1000kcal,0.0,1.0,"Cholesterol per 1,000 kcal (per SD)"
+RIDRETH3_7.0,0.0,1.0,Ethnicity: Other/Multi
+RIDRETH3_2.0,0.0,1.0,Ethnicity: Other Hispanic
+RIDRETH3_3.0,0.0,1.0,Ethnicity: NH White
+DMDEDUC2_1.0,0.0,1.0,Education: <9th grade
+DMDMARTZ_1.0,0.0,1.0,Marital status: married/partner
+DMDEDUC2_2.0,0.0,1.0,Education: 9-11th
+DMDEDUC2_4.0,0.0,1.0,Education: Some college
+intake_vs_usual_1.0,0.0,1.0,Intake vs usual: much more
+income_missing_1,0.0,1.0,Income missing: yes
+age_group_20-39,0.0,1.0,Age group: 20-39
+age_group_60+,0.0,1.0,Age group: 60+
