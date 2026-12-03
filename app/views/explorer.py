@@ -9,34 +9,43 @@ from common import (ALL_NAMES, BLUE, CLASS_COLORS, ENGINEERED, GREY, NUTRIENTS, 
 
 df = load_data()
 st.title("Data explorer")
-st.caption("Interactive dashboard of the analytic cohort (adults 20+, reliable recall, plausible energy intake). "
-           "All filters apply to every chart on this page.")
+st.markdown(
+    "An interactive dashboard of the **4,446 adults** used in this project. "
+    "Use the **filters** to look at a subgroup, for example *women aged 40–59*. "
+    "Every number and chart below updates to show only the people you selected."
+)
 
-# ------------------------------------------------------------------ filters (one row)
-f1, f2, f3, f4 = st.columns([1, 1.4, 2, 2])
-sex = f1.segmented_control("Sex", ["Female", "Male"], selection_mode="multi", default=["Female", "Male"]) or []
-age = f2.slider("Age", 20, 80, (20, 80), help="CDC codes everyone aged 80+ as 80")
-ethnicity = f3.multiselect("Ethnicity", sorted(df["Ethnicity"].unique()), default=sorted(df["Ethnicity"].unique()))
-education = f4.multiselect("Education", [e for e in ["< 9th grade", "9-11th grade", "High school/GED",
-                                                      "Some college/AA", "College graduate+"]],
-                           default=["< 9th grade", "9-11th grade", "High school/GED", "Some college/AA", "College graduate+"])
+# ------------------------------------------------------------------ filters
+EDUCATION_ORDER = ["< 9th grade", "9-11th grade", "High school/GED", "Some college/AA", "College graduate+"]
+with st.container(border=True):
+    st.markdown("**Filters** · leave on *All* to see everyone")
+    f1, f2, f3, f4 = st.columns(4)
+    sex = f1.selectbox("Sex", ["All", "Female", "Male"])
+    age = f2.slider("Age range (years)", 20, 80, (20, 80), help="CDC records everyone aged 80+ as 80")
+    ethnicity = f3.selectbox("Ethnicity", ["All"] + sorted(df["Ethnicity"].unique()))
+    education = f4.selectbox("Education", ["All"] + EDUCATION_ORDER)
 
-view = df[df["Sex"].isin(sex) & df["RIDAGEYR"].between(*age) & df["Ethnicity"].isin(ethnicity)
-          & (df["Education"].isin(education) | df["Education"].isna())]
+view = df[df["RIDAGEYR"].between(*age)]
+if sex != "All":
+    view = view[view["Sex"] == sex]
+if ethnicity != "All":
+    view = view[view["Ethnicity"] == ethnicity]
+if education != "All":
+    view = view[view["Education"] == education]
 
 if view.empty:
-    st.warning("No participants match these filters.")
+    st.warning("No participants match these filters. Try widening the age range or choosing *All*.")
     st.stop()
 
 # ------------------------------------------------------------------ KPI tiles
 k1, k2, k3, k4, k5 = st.columns(5)
-k1.metric("Participants", f"{len(view):,}", f"{len(view) - len(df):,} vs all" if len(view) < len(df) else None,
-          delta_color="off")
-k2.metric("Obesity rate (sample)", f"{view['obese'].mean():.1%}")
-k3.metric("Obesity rate (U.S. weighted)", f"{weighted_rate(view):.1%}",
-          help="Weighted with the dietary day-1 survey weight WTDRD1. CDC's published adult figure is 40.3%.")
-k4.metric("Median BMI", f"{view['BMXBMI'].median():.1f}")
-k5.metric("Median energy intake", f"{view['DR1TKCAL'].median():,.0f} kcal")
+k1.metric("People selected", f"{len(view):,}", help=f"Out of {len(df):,} adults in total")
+k2.metric("With obesity", f"{view['obese'].mean():.1%}", help="Share of the selected people with measured BMI ≥ 30")
+k3.metric("U.S. estimate", f"{weighted_rate(view):.1%}",
+          help="Obesity rate re-weighted with NHANES survey weights so it represents the U.S. population "
+               "(CDC's official adult figure is 40.3%)")
+k4.metric("Median BMI", f"{view['BMXBMI'].median():.1f}", help="kg/m²; 30 or more = obesity")
+k5.metric("Median kcal/day", f"{view['DR1TKCAL'].median():,.0f}", help="Reported energy intake on the recall day")
 
 # ------------------------------------------------------------------ row 1
 left, right = st.columns(2)
@@ -49,6 +58,8 @@ with left:
                       hovertemplate="BMI %{x}<br>%{y} people<extra></extra>")
     fig.update_layout(yaxis_title="Participants", bargap=0.02)
     st.plotly_chart(fig, width="stretch")
+    st.caption("How many people have each BMI. Everyone to the right of the orange line counts as having obesity "
+               "(the target the models predict).")
 
 with right:
     group = st.selectbox("Obesity prevalence by", ["Age group", "Sex", "Ethnicity", "Education", "Income group",
@@ -64,6 +75,8 @@ with right:
     fig.update_layout(title=f"Obesity prevalence by {group.lower()} (95% CI)", yaxis_tickformat=".0%",
                       yaxis_range=[0, 0.8])
     st.plotly_chart(fig, width="stretch")
+    st.caption("Each bar is the share of that group with obesity; the black line shows the uncertainty (95% CI). "
+               "The dashed orange line is the official U.S. rate for comparison.")
 
 # ------------------------------------------------------------------ row 2
 left, right = st.columns(2)
@@ -77,7 +90,8 @@ with left:
     fig.update_traces(marker=dict(size=3, opacity=0.4))
     fig.update_layout(showlegend=False)
     st.plotly_chart(fig, width="stretch")
-    st.caption("Box = middle 50% of people, line = median, whiskers = 1.5 × IQR, dots = outliers.")
+    st.caption("Compares one variable between people without (blue) and with (orange) obesity. Box = middle 50% "
+               "of people, line inside = median, dots = unusual values. Heavily overlapping boxes = weak predictor.")
 with right:
     c1, c2 = st.columns(2)
     xvar = c1.selectbox("Scatter: x", list(numeric_options), index=0, format_func=numeric_options.get)
@@ -92,12 +106,16 @@ with right:
     fig.add_annotation(xref="paper", yref="paper", x=0.99, y=0.99, showarrow=False,
                        text=f"Spearman rho = {rho:.2f}", font_color="#666666")
     st.plotly_chart(fig, width="stretch")
+    st.caption("Each dot is one person (up to 2,500 shown). Spearman rho near 0 means the two variables are "
+               "barely related; for example, reported energy is almost unrelated to BMI.")
 
 # ------------------------------------------------------------------ row 3: correlation matrix
 st.subheader("Correlation matrix")
 default_corr = ["BMXBMI", "RIDAGEYR", "INDFMPIR", "DR1TKCAL", "DR1TPROT", "DR1TCARB", "DR1TSUGR", "DR1TFIBE",
                 "DR1TTFAT", "DR1TSODI", "DR1TNUMF"]
-chosen = st.multiselect("Variables (Spearman rank correlation, suited to skewed data)", list(ALL_NAMES),
+st.markdown("How strongly each pair of variables moves together. **Red** = rise together, **blue** = one rises as the "
+            "other falls, **white** = unrelated. Add or remove variables in the box below.")
+chosen = st.multiselect("Variables in the matrix (Spearman rank correlation)", list(ALL_NAMES),
                         default=default_corr, format_func=ALL_NAMES.get)
 if len(chosen) >= 2:
     corr = view[chosen].corr(method="spearman")
