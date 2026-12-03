@@ -6,7 +6,7 @@ import streamlit as st
 from scipy import stats
 from sklearn.preprocessing import MinMaxScaler, RobustScaler, StandardScaler
 
-from common import BLUE, ENGINEERED, GREY, NUTRIENTS, ORANGE, footer, load_data, load_result
+from common import PLOT_CONFIG, BLUE, ENGINEERED, GREY, NUTRIENTS, ORANGE, footer, load_data, load_result
 
 from obesity_ml import config as C
 
@@ -22,11 +22,12 @@ tab_flow, tab_errors, tab_fe, tab_missing, tab_scale, tab_split = st.tabs(
 with tab_flow:
     flow = load_result("participant_flow.csv")
     fig = go.Figure(go.Bar(y=flow["step"][::-1], x=flow["rows"][::-1], orientation="h", marker_color=BLUE,
-                           text=[f"{r:,}" + (f"  (−{d:,})" if d else "") for r, d in zip(flow["rows"][::-1], flow["removed"][::-1])],
+                           text=[f"{r:,} people" + (f"  ·  {d:,} removed" if d else "") for r, d in zip(flow["rows"][::-1], flow["removed"][::-1])],
                            textposition="outside", hovertemplate="%{y}: %{x:,} participants<extra></extra>"))
-    fig.update_layout(title="From the joined table (DEMO ⋈ DR1TOT ⋈ BMX on SEQN) to the analytic cohort",
-                      xaxis_title="Participants", xaxis_range=[0, flow["rows"].max() * 1.25], height=380)
-    st.plotly_chart(fig, width="stretch")
+    fig.update_layout(title="How 8,860 people became 4,446",
+                      xaxis_title="People remaining", xaxis_range=[0, flow["rows"].max() * 1.45], height=380)
+    st.plotly_chart(fig, width="stretch", config=PLOT_CONFIG)
+    st.caption("Each bar = people left after that rule. \"Removed\" = how many that rule took out.")
     st.markdown(
         """
 | Step | Why |
@@ -57,7 +58,7 @@ with tab_errors:
     fig = px.histogram(df.assign(kept=np.where(keep, "Kept", "Excluded")), x="DR1TKCAL", color="kept", nbins=80,
                        color_discrete_map={"Kept": BLUE, "Excluded": ORANGE}, barmode="overlay",
                        labels={"DR1TKCAL": "Reported energy (kcal)", "kept": ""}, title="Reported energy intake")
-    st.plotly_chart(fig, width="stretch")
+    st.plotly_chart(fig, width="stretch", config=PLOT_CONFIG)
     st.markdown(
         """
 **Other corrections applied in the notebook**
@@ -90,7 +91,7 @@ with tab_fe:
         fig = px.scatter(sample, x="DR1TKCAL", y=var, opacity=0.35, color_discrete_sequence=[BLUE if var == eng else GREY],
                          labels={"DR1TKCAL": "Energy (kcal)", var: label}, title=f"{label}<br><sup>Spearman rho with energy = {rho:.2f}</sup>")
         fig.update_traces(marker_size=4)
-        col.plotly_chart(fig, width="stretch")
+        col.plotly_chart(fig, width="stretch", config=PLOT_CONFIG)
     st.markdown(
         """
 | Engineered feature | Formula | Reason |
@@ -126,7 +127,7 @@ with tab_missing:
     fig.add_histogram(x=filled, name="After strategy", marker_color=BLUE, opacity=0.55, nbinsx=50)
     fig.update_layout(barmode="overlay", title=f"Income-to-poverty ratio: {strategy} → {n:,} rows",
                       xaxis_title="Income-to-poverty ratio", yaxis_title="Participants")
-    c2.plotly_chart(fig, width="stretch")
+    c2.plotly_chart(fig, width="stretch", config=PLOT_CONFIG)
     c2.caption("Median imputation is robust to skew and keeps all 4,446 participants. Dropping rows would lose 510 people. "
                "The obesity rate is the same with and without income reported (42.2% vs 42.4%), and the `income_missing` "
                "flag lets the model distinguish imputed values. In the models, imputation is fitted on training data only.")
@@ -146,7 +147,7 @@ with tab_scale:
     fig = px.histogram(x=scaled.ravel(), nbins=60, color_discrete_sequence=[BLUE],
                        labels={"x": f"{feat} after {scaler_name.split(' ')[0]}"},
                        title=f"mean {scaled.mean():.2f} · SD {scaled.std():.2f} · range {scaled.min():.2f} to {scaled.max():.2f}")
-    st.plotly_chart(fig, width="stretch")
+    st.plotly_chart(fig, width="stretch", config=PLOT_CONFIG)
     st.markdown("Categorical codes (sex, ethnicity, education, …) are **one-hot encoded**: ethnicity code 6 is a label, "
                 "not twice code 3. Binary variables keep a single column (`drop='if_binary'`).")
 

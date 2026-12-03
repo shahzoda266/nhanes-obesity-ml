@@ -1,6 +1,6 @@
 import streamlit as st
 
-from common import footer, load_data, load_meta, load_result, weighted_rate
+from common import PLOT_CONFIG, footer, load_data, load_meta, load_result, weighted_rate
 
 df = load_data()
 meta = load_meta()
@@ -20,7 +20,7 @@ c1.metric("Adults analysed", f"{len(df):,}")
 c2.metric("Obesity rate (sample)", f"{df['obese'].mean():.1%}",
           help="Survey-weighted U.S. estimate shown in the Data explorer")
 c3.metric("Model features", len(meta["features"]))
-c4.metric(f"Test ROC-AUC ({final})", f"{test.loc[final, 'ROC-AUC']:.3f}", help="0.5 = no skill, 1.0 = perfect")
+c4.metric("Test AUC (final model)", f"{test.loc[final, 'ROC-AUC']:.3f}", help=f"{final}. 0.5 = guessing, 1.0 = perfect")
 
 st.subheader("Key findings")
 st.markdown(

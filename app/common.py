@@ -34,10 +34,13 @@ pio.templates["cw"] = go.layout.Template(layout=dict(
     xaxis=dict(gridcolor="#ececec", zeroline=False, linecolor="#9c9c9c"),
     yaxis=dict(gridcolor="#ececec", zeroline=False, linecolor="#9c9c9c"),
     margin=dict(l=10, r=10, t=50, b=10), hoverlabel=dict(font_size=12),
-    legend=dict(bgcolor="rgba(0,0,0,0)"),
+    legend=dict(bgcolor="rgba(0,0,0,0)", itemclick=False, itemdoubleclick=False),  # legends are labels, not toggles
     shapedefaults=dict(opacity=1, line=dict(width=2)),  # simple_white hides reference lines (width 0, 30% opacity)
 ))
 pio.templates.default = "simple_white+cw"
+
+# Hide Plotly's hover toolbar (zoom/autoscale/PNG icons): it overlaps titles and confuses readers.
+PLOT_CONFIG = {"displayModeBar": False}
 
 LABELS = {
     "RIAGENDR": {1: "Male", 2: "Female"},

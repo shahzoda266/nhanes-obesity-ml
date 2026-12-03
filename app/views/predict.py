@@ -3,7 +3,7 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-from common import BLUE, LABELS, ORANGE, footer, load_data, load_meta, load_model
+from common import PLOT_CONFIG, BLUE, LABELS, ORANGE, footer, load_data, load_meta, load_model
 
 from obesity_ml import config as C
 from obesity_ml.features import engineer_features
@@ -89,7 +89,7 @@ with r1:
                    steps=[dict(range=[0, 100 * threshold], color="#eef5fe"), dict(range=[100 * threshold, 100], color="#fdeee6")],
                    threshold=dict(line=dict(color="#191919", width=3), value=100 * threshold))))
     gauge.update_layout(height=300, margin=dict(t=60, b=10))
-    st.plotly_chart(gauge, width="stretch")
+    st.plotly_chart(gauge, width="stretch", config=PLOT_CONFIG)
     if flag:
         st.error(f"**Flagged as higher risk**: above the screening threshold of {threshold:.0%}.", icon="⚠️")
     else:
@@ -122,10 +122,9 @@ with r2:
                            marker_color=[ORANGE if v > 0 else BLUE for v in top.values],
                            hovertemplate="%{y}: %{x:+.3f} log-odds<extra></extra>"))
     fig.add_vline(x=0, line_color="#191919")
-    fig.update_layout(title="What pushed this estimate up (orange) or down (blue)",
-                      xaxis_title="Contribution to log-odds, relative to an average person / reference group", height=420)
-    st.plotly_chart(fig, width="stretch")
-    st.caption("Logistic Regression is additive on the log-odds scale, so each bar is that feature's exact contribution "
-               "(coefficient × standardised value). These are statistical associations, not causes.")
+    fig.update_layout(title="What pushed the estimate up or down", xaxis_title="Contribution (log-odds)", height=420)
+    st.plotly_chart(fig, width="stretch", config=PLOT_CONFIG)
+    st.caption(":orange[**Orange**] = raised the risk · :blue[**Blue**] = lowered it, compared with an average person. "
+               "Associations, not causes.")
 
 footer()

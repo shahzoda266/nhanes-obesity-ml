@@ -5,7 +5,7 @@ import streamlit as st
 from sklearn.metrics import (average_precision_score, brier_score_loss, confusion_matrix, precision_recall_curve,
                              roc_auc_score, roc_curve)
 
-from common import BLUE, GREY, MODEL_COLORS, ORANGE, footer, load_meta, load_result
+from common import PLOT_CONFIG, BLUE, GREY, MODEL_COLORS, ORANGE, footer, load_meta, load_result
 
 meta = load_meta()
 final = meta["final_model"]
@@ -43,12 +43,12 @@ with tab_compare:
         pr_fig.add_scatter(x=rec, y=prec, mode="lines", line=dict(color=colour, width=2),
                            name=f"{name} ({average_precision_score(y, preds[name]):.3f})",
                            hovertemplate=name + "<br>Recall %{x:.2f} · Precision %{y:.2f}<extra></extra>")
-    roc_fig.update_layout(title="ROC curves (AUC in legend)", xaxis_title="False positive rate", yaxis_title="True positive rate",
+    roc_fig.update_layout(title="ROC curves", xaxis_title="False positive rate", yaxis_title="True positive rate",
                           height=430, legend=dict(x=0.45, y=0.05))
-    pr_fig.update_layout(title="Precision-recall curves (AP in legend)", xaxis_title="Recall", yaxis_title="Precision",
+    pr_fig.update_layout(title="Precision-recall curves", xaxis_title="Recall", yaxis_title="Precision",
                          yaxis_range=[0.3, 1], height=430, legend=dict(x=0.4, y=0.98))
-    c1.plotly_chart(roc_fig, width="stretch")
-    c2.plotly_chart(pr_fig, width="stretch")
+    c1.plotly_chart(roc_fig, width="stretch", config=PLOT_CONFIG)
+    c2.plotly_chart(pr_fig, width="stretch", config=PLOT_CONFIG)
 
 # ------------------------------------------------------------------ threshold
 with tab_threshold:
@@ -73,9 +73,9 @@ with tab_threshold:
                                text=[[f"TN<br>{tn}", f"FP<br>{fp}"], [f"FN<br>{fn}", f"TP<br>{tp}"]],
                                texttemplate="%{text}", textfont=dict(size=18),
                                hovertemplate="%{y} / %{x}: %{z}<extra></extra>"))
-    fig.update_layout(title=f"Confusion matrix · {model} · threshold {thr:.2f}", yaxis_autorange="reversed", height=360,
+    fig.update_layout(title=f"Confusion matrix (threshold {thr:.2f})", yaxis_autorange="reversed", height=360,
                       xaxis_showgrid=False, yaxis_showgrid=False)
-    c2.plotly_chart(fig, width="stretch")
+    c2.plotly_chart(fig, width="stretch", config=PLOT_CONFIG)
     grid = np.linspace(0.05, 0.95, 91)
     rates = pd.DataFrame([{"t": t, "TPR": ((p >= t) & (y == 1)).sum() / (y == 1).sum(),
                            "TNR": ((p < t) & (y == 0)).sum() / (y == 0).sum()} for t in grid])
@@ -85,7 +85,7 @@ with tab_threshold:
     tfig.add_vline(x=thr, line_dash="dash", line_color="#191919")
     tfig.update_layout(title="Sensitivity-specificity trade-off", xaxis_title="Threshold", yaxis_title="Rate",
                        height=300, hovermode="x unified")
-    c2.plotly_chart(tfig, width="stretch")
+    c2.plotly_chart(tfig, width="stretch", config=PLOT_CONFIG)
 
 # ------------------------------------------------------------------ robustness
 with tab_robust:
@@ -98,9 +98,9 @@ with tab_robust:
                         line=dict(color="white", width=2)), showlegend=False,
                         hovertemplate=f"{name}<br>AUC %{{x:.3f}}<br>95% CI {r['95% CI low']:.3f}–{r['95% CI high']:.3f}<extra></extra>")
     fig.add_vline(x=0.5, line_dash="dash", line_color=GREY, annotation_text="no skill")
-    fig.update_layout(title="Test ROC-AUC with 95% bootstrap confidence intervals (2,000 resamples)",
+    fig.update_layout(title="Test AUC with 95% confidence intervals",
                       xaxis_title="ROC-AUC", xaxis_range=[0.45, 0.75], height=320)
-    st.plotly_chart(fig, width="stretch")
+    st.plotly_chart(fig, width="stretch", config=PLOT_CONFIG)
     rcv = load_result("repeated_cv.csv", index=True)
     st.markdown("**Repeated cross-validation on the whole dataset (5 folds × 4 repeats = 20 splits)**")
     st.dataframe(rcv.style.format("{:.3f}", subset=rcv.columns[:-1]), width="stretch")
@@ -120,9 +120,9 @@ with tab_fair:
     fig.add_bar(x=fair.index, y=fair[f"TNR {suffix}"], name="TNR (specificity)", marker_color=BLUE,
                 hovertemplate="%{x}<br>TNR %{y:.2f}<extra></extra>")
     fig.update_layout(barmode="group", bargap=0.25, bargroupgap=0.05, yaxis_range=[0, 1.05],
-                      title=f"Logistic Regression error rates by ethnicity ({choice.lower()}), out-of-fold predictions",
+                      title=f"Error rates by ethnicity ({choice.lower()})",
                       height=420)
-    st.plotly_chart(fig, width="stretch")
+    st.plotly_chart(fig, width="stretch", config=PLOT_CONFIG)
     show = fair[["n", "obesity rate", f"TPR {suffix}", f"TNR {suffix}", f"within-group AUC {suffix}"]]
     st.dataframe(show.style.format({"obesity rate": "{:.1%}", f"TPR {suffix}": "{:.2f}", f"TNR {suffix}": "{:.2f}",
                                     f"within-group AUC {suffix}": "{:.3f}"}), width="stretch")
@@ -140,16 +140,18 @@ with tab_explain:
     fig = go.Figure(go.Bar(x=imp["mean AUC drop"], y=imp["label"], orientation="h", marker_color=BLUE,
                            error_x=dict(type="data", array=imp["SD"], color="#666666"),
                            hovertemplate="%{y}<br>AUC drop %{x:.3f}<extra></extra>"))
-    fig.update_layout(title="Permutation importance (drop in test AUC when shuffled)", height=480)
-    c1.plotly_chart(fig, width="stretch")
+    fig.update_layout(title="What the model relies on most", height=480)
+    c1.plotly_chart(fig, width="stretch", config=PLOT_CONFIG)
     odds = load_result("odds_ratios.csv")
     odds = odds[odds["coefficient"] != 0].head(12).iloc[::-1]
     fig = go.Figure(go.Bar(x=odds["odds ratio"] - 1, base=1, y=odds["label"], orientation="h",
                            marker_color=[ORANGE if v > 1 else BLUE for v in odds["odds ratio"]],
                            customdata=odds["odds ratio"], hovertemplate="%{y}<br>OR %{customdata:.2f}<extra></extra>"))
     fig.add_vline(x=1, line_color="#191919")
-    fig.update_layout(title="Odds ratios (orange: raises odds · blue: lowers odds)", height=480, xaxis_title="Odds ratio")
-    c2.plotly_chart(fig, width="stretch")
+    fig.update_layout(title="Odds ratios", height=480, xaxis_title="Odds ratio")
+    c2.plotly_chart(fig, width="stretch", config=PLOT_CONFIG)
+    c1.caption("Longer bar = the model gets worse when that feature is scrambled, so it relies on it more.")
+    c2.caption(":orange[**Orange**] = raises the odds of obesity · :blue[**Blue**] = lowers them.")
     abl = load_result("ablation.csv", index=True)
     st.markdown("**Ablation: how much does diet add?**")
     st.dataframe(abl.style.format({"CV AUC mean": "{:.3f}", "CV AUC SD": "{:.3f}", "test AUC": "{:.3f}"}), width="stretch")

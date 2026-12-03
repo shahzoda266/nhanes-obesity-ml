@@ -11,7 +11,7 @@ from sklearn.model_selection import StratifiedKFold, cross_val_score
 from sklearn.neighbors import KNeighborsClassifier
 from sklearn.pipeline import Pipeline
 
-from common import GREY, MODEL_COLORS, footer, load_data, load_result
+from common import PLOT_CONFIG, GREY, MODEL_COLORS, footer, load_data, load_result
 
 from obesity_ml import config as C
 from obesity_ml.modeling import make_preprocessor
@@ -62,7 +62,7 @@ with left:
                                              validation_fraction=0.15, n_iter_no_change=30, random_state=C.RANDOM_STATE)
         scale = False
     feature_set = st.radio("Feature set", ["Demographics + diet", "Demographics only", "Diet only"])
-    drop_eth = st.checkbox("Exclude ethnicity (fairness)", value=False)
+    drop_eth = st.checkbox("Leave out ethnicity", value=False, help="See the Fairness tab on the Evaluation page")
     go_button = st.button("Train and evaluate", type="primary", width="stretch")
 
 features = {"Demographics + diet": C.FEATURES, "Demographics only": DEMOGRAPHIC,
@@ -102,12 +102,13 @@ with right:
 
     if "train_result" in st.session_state:
         r = st.session_state["train_result"]
-        m1, m2, m3, m4 = st.columns(4)
-        m1.metric("CV ROC-AUC (5-fold)", f"{r['cv_mean']:.3f}", help=f"± {r['cv_sd']:.3f} SD across folds")
-        m2.metric("Validation ROC-AUC", f"{r['val_auc']:.3f}")
-        m3.metric("Training ROC-AUC", f"{r['train_auc']:.3f}")
+        m1, m2 = st.columns(2)
+        m3, m4 = st.columns(2)
+        m1.metric("CV AUC (5-fold)", f"{r['cv_mean']:.3f}", help=f"± {r['cv_sd']:.3f} SD across folds")
+        m2.metric("Validation AUC", f"{r['val_auc']:.3f}")
+        m3.metric("Training AUC", f"{r['train_auc']:.3f}")
         gap = r["train_auc"] - r["cv_mean"]
-        m4.metric("Train − CV gap", f"{gap:.3f}", "overfitting" if gap > 0.15 else "ok",
+        m4.metric("Overfitting gap", f"{gap:.3f}", "overfitting" if gap > 0.15 else "ok",
                   delta_color="inverse" if gap > 0.15 else "off")
         fpr, tpr, _ = r["roc"]
         fig = go.Figure()
@@ -115,11 +116,12 @@ with right:
         fig.add_scatter(x=fpr, y=tpr, mode="lines", line=dict(color=MODEL_COLORS[r["algo"]], width=2.5),
                         name=f"{r['algo']} (AUC {r['val_auc']:.3f})",
                         hovertemplate="FPR %{x:.2f}<br>TPR %{y:.2f}<extra></extra>")
-        fig.update_layout(title=f"Validation ROC curve · {r['features']} · {r['n_features']} features · {r['seconds']:.1f}s",
+        fig.update_layout(title="Validation ROC curve",
                           xaxis_title="False positive rate (1 − TNR)", yaxis_title="True positive rate (TPR)",
                           height=420, legend=dict(x=0.55, y=0.08))
-        st.plotly_chart(fig, width="stretch")
-        st.caption("Fold-by-fold CV AUC: " + ", ".join(f"{s:.3f}" for s in r["cv_scores"]))
+        st.plotly_chart(fig, width="stretch", config=PLOT_CONFIG)
+        st.caption(f"{r['features']} · {r['n_features']} features · trained in {r['seconds']:.1f}s · "
+                   "fold-by-fold CV AUC: " + ", ".join(f"{s:.3f}" for s in r["cv_scores"]))
 
 if st.session_state.get("history"):
     st.subheader("Your experiments")

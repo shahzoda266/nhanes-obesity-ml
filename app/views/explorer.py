@@ -4,16 +4,13 @@ import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
 
-from common import (ALL_NAMES, BLUE, CLASS_COLORS, ENGINEERED, GREY, NUTRIENTS, ORANGE, OTHER, footer,
+from common import (PLOT_CONFIG, ALL_NAMES, BLUE, CLASS_COLORS, ENGINEERED, GREY, NUTRIENTS, ORANGE, OTHER, footer,
                     load_data, weighted_rate)
 
 df = load_data()
 st.title("Data explorer")
-st.markdown(
-    "An interactive dashboard of the **4,446 adults** used in this project. "
-    "Use the **filters** to look at a subgroup, for example *women aged 40–59*. "
-    "Every number and chart below updates to show only the people you selected."
-)
+st.markdown("Interactive dashboard of the **4,446 adults** in this project.")
+st.markdown("Pick a subgroup with the **filters**. Every number and chart below updates.")
 
 # ------------------------------------------------------------------ filters
 EDUCATION_ORDER = ["< 9th grade", "9-11th grade", "High school/GED", "Some college/AA", "College graduate+"]
@@ -57,9 +54,8 @@ with left:
     fig.update_traces(marker_line_color="white", marker_line_width=0.5,
                       hovertemplate="BMI %{x}<br>%{y} people<extra></extra>")
     fig.update_layout(yaxis_title="Participants", bargap=0.02)
-    st.plotly_chart(fig, width="stretch")
-    st.caption("How many people have each BMI. Everyone to the right of the orange line counts as having obesity "
-               "(the target the models predict).")
+    st.plotly_chart(fig, width="stretch", config=PLOT_CONFIG)
+    st.caption("Right of the orange line = obesity (BMI ≥ 30), the outcome the models predict.")
 
 with right:
     group = st.selectbox("Obesity prevalence by", ["Age group", "Sex", "Ethnicity", "Education", "Income group",
@@ -72,11 +68,10 @@ with right:
                            hovertemplate="%{x}<br>Obesity rate %{y:.1%}<br>n = %{customdata}<extra></extra>"))
     fig.add_hline(y=0.403, line_dash="dash", line_color=ORANGE, layer="above", annotation_text="U.S. 40.3%",
                   annotation_position="top right")
-    fig.update_layout(title=f"Obesity prevalence by {group.lower()} (95% CI)", yaxis_tickformat=".0%",
+    fig.update_layout(title=f"Obesity rate by {group.lower()}", yaxis_tickformat=".0%",
                       yaxis_range=[0, 0.8])
-    st.plotly_chart(fig, width="stretch")
-    st.caption("Each bar is the share of that group with obesity; the black line shows the uncertainty (95% CI). "
-               "The dashed orange line is the official U.S. rate for comparison.")
+    st.plotly_chart(fig, width="stretch", config=PLOT_CONFIG)
+    st.caption("Bar = % with obesity · black line = uncertainty (95% CI) · dashed line = U.S. average.")
 
 # ------------------------------------------------------------------ row 2
 left, right = st.columns(2)
@@ -86,12 +81,12 @@ with left:
                        format_func=numeric_options.get, key="box")
     fig = px.box(view, x="Obesity status", y=var, color="Obesity status", color_discrete_map=CLASS_COLORS,
                  category_orders={"Obesity status": ["Not obese", "Obese"]}, points="outliers",
-                 labels={var: numeric_options[var]}, title=f"{numeric_options[var]} by obesity status")
+                 labels={var: numeric_options[var], "Obesity status": ""}, title=numeric_options[var])
     fig.update_traces(marker=dict(size=3, opacity=0.4))
     fig.update_layout(showlegend=False)
-    st.plotly_chart(fig, width="stretch")
-    st.caption("Compares one variable between people without (blue) and with (orange) obesity. Box = middle 50% "
-               "of people, line inside = median, dots = unusual values. Heavily overlapping boxes = weak predictor.")
+    st.plotly_chart(fig, width="stretch", config=PLOT_CONFIG)
+    st.caption(":blue[**Blue**] = without obesity · :orange[**Orange**] = with obesity. "
+               "Box = middle half of people, line = median. Boxes that overlap = weak predictor.")
 with right:
     c1, c2 = st.columns(2)
     xvar = c1.selectbox("Scatter: x", list(numeric_options), index=0, format_func=numeric_options.get)
@@ -100,35 +95,40 @@ with right:
     fig = px.scatter(sample, x=xvar, y=yvar, color="Obesity status", color_discrete_map=CLASS_COLORS, opacity=0.45,
                      labels={xvar: ALL_NAMES[xvar], yvar: ALL_NAMES[yvar]},
                      category_orders={"Obesity status": ["Not obese", "Obese"]},
-                     title=f"{ALL_NAMES[yvar]} vs {ALL_NAMES[xvar]}", hover_data={"RIDAGEYR": True, "Sex": True})
+                     title="Each dot is one person", hover_data={"RIDAGEYR": True, "Sex": True})
     fig.update_traces(marker_size=5)
     rho = view[[xvar, yvar]].corr(method="spearman").iloc[0, 1]
     fig.add_annotation(xref="paper", yref="paper", x=0.99, y=0.99, showarrow=False,
                        text=f"Spearman rho = {rho:.2f}", font_color="#666666")
-    st.plotly_chart(fig, width="stretch")
-    st.caption("Each dot is one person (up to 2,500 shown). Spearman rho near 0 means the two variables are "
-               "barely related; for example, reported energy is almost unrelated to BMI.")
+    st.plotly_chart(fig, width="stretch", config=PLOT_CONFIG)
+    st.caption("rho near 0 = no relationship. Example: reported energy is almost unrelated to BMI.")
 
 # ------------------------------------------------------------------ row 3: correlation matrix
 st.subheader("Correlation matrix")
-default_corr = ["BMXBMI", "RIDAGEYR", "INDFMPIR", "DR1TKCAL", "DR1TPROT", "DR1TCARB", "DR1TSUGR", "DR1TFIBE",
-                "DR1TTFAT", "DR1TSODI", "DR1TNUMF"]
-st.markdown("How strongly each pair of variables moves together. **Red** = rise together, **blue** = one rises as the "
-            "other falls, **white** = unrelated. Add or remove variables in the box below.")
-chosen = st.multiselect("Variables in the matrix (Spearman rank correlation)", list(ALL_NAMES),
-                        default=default_corr, format_func=ALL_NAMES.get)
-if len(chosen) >= 2:
-    corr = view[chosen].corr(method="spearman")
-    names = [ALL_NAMES[c] for c in chosen]
-    fig = go.Figure(go.Heatmap(z=corr.values, x=names, y=names, zmin=-1, zmax=1,
-                               colorscale=[[0, "#1b64be"], [0.5, "#efefef"], [1, "#ec4647"]],
-                               text=np.round(corr.values, 2), texttemplate="%{text}", textfont_size=10,
-                               hovertemplate="%{y} × %{x}<br>rho = %{z:.2f}<extra></extra>",
-                               colorbar=dict(title="rho")))
-    fig.update_layout(height=520, yaxis_autorange="reversed", xaxis_showgrid=False, yaxis_showgrid=False)
-    st.plotly_chart(fig, width="stretch")
-    st.caption("Raw nutrient amounts are strongly correlated with energy (collinearity), and every variable is only "
-               "weakly related to BMI. Try adding the engineered *per 1,000 kcal* features to see the collinearity drop.")
+st.markdown(":red[**Red**] = rise together  ·  :blue[**Blue**] = one rises, the other falls  ·  **White** = no link")
+PRESETS = {
+    "Raw amounts (grams)": ["BMXBMI", "RIDAGEYR", "INDFMPIR", "DR1TKCAL", "DR1TPROT", "DR1TCARB", "DR1TSUGR",
+                            "DR1TFIBE", "DR1TTFAT", "DR1TSODI", "DR1TNUMF"],
+    "After feature engineering": ["BMXBMI", "RIDAGEYR", "INDFMPIR", "DR1TKCAL", "pct_protein", "pct_carb", "pct_sugar",
+                                  "fibre_per_1000kcal", "pct_fat", "sodium_per_1000kcal", "DR1TNUMF"],
+}
+preset = st.radio("Show nutrients as", list(PRESETS), horizontal=True)
+chosen = PRESETS[preset]
+corr = view[chosen].corr(method="spearman")
+names = [ALL_NAMES[c] for c in chosen]
+fig = go.Figure(go.Heatmap(z=corr.values, x=names, y=names, zmin=-1, zmax=1,
+                           colorscale=[[0, "#1b64be"], [0.5, "#f4f4f4"], [1, "#ec4647"]],
+                           text=np.round(corr.values, 2), texttemplate="%{text}", textfont_size=10,
+                           hovertemplate="%{y} × %{x}<br>rho = %{z:.2f}<extra></extra>",
+                           colorbar=dict(title="rho")))
+fig.update_layout(height=520, yaxis_autorange="reversed", xaxis_showgrid=False, yaxis_showgrid=False)
+st.plotly_chart(fig, width="stretch", config=PLOT_CONFIG)
+if preset.startswith("Raw"):
+    st.caption("The raw nutrients are all red with Energy: they mostly measure *how much* food was reported. "
+               "Switch to *After feature engineering* to see this disappear.")
+else:
+    st.caption("After dividing by energy, the nutrients are mostly white with Energy: each now adds new information "
+               "about *what* people eat.")
 
 # ------------------------------------------------------------------ data table
 with st.expander("View and download the filtered data"):
