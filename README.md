@@ -1,10 +1,10 @@
 # Predicting adult obesity from one day of diet — NHANES 2021–2023
 
-End-to-end machine-learning project for **6COSC017C-n Machine Learning and Data Analytics (CW1)**. Student ID: `00000`.
+End-to-end machine-learning project for **6COSC017C-n Machine Learning and Data Analytics (CW1)**. Student ID: `00018590`.
 
 Can a single 24-hour dietary recall, together with basic demographics, identify adults with **obesity (measured BMI ≥ 30 kg/m²)**? How much does *diet* add beyond *demographics*? And is the model fair across groups?
 
-- **Live app:** _link added after deployment_
+- **Live app:** https://nhanes-obesity-ml.streamlit.app
 - **Notebook:** [`obesity_classification.ipynb`](obesity_classification.ipynb) (runs end to end in about 4 minutes)
 
 ## Headline results

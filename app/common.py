@@ -18,7 +18,7 @@ if str(ROOT) not in sys.path:
 
 from obesity_ml import config as C  # noqa: E402
 
-STUDENT_ID = "00000"
+STUDENT_ID = "00018590"
 
 # Colour-blind-checked categorical palette (fixed order) + neutrals
 BLUE, ORANGE, AQUA, YELLOW, GREY = "#257de0", "#f47230", "#00b894", "#f2a600", "#9c9c9c"

@@ -39,13 +39,13 @@ if view.empty:
 
 # ------------------------------------------------------------------ KPI tiles
 k1, k2, k3, k4, k5 = st.columns(5)
-k1.metric("People selected", f"{len(view):,}", help=f"Out of {len(df):,} adults in total")
+k1.metric("People", f"{len(view):,}", help=f"Out of {len(df):,} adults in total")
 k2.metric("With obesity", f"{view['obese'].mean():.1%}", help="Share of the selected people with measured BMI ≥ 30")
-k3.metric("U.S. estimate", f"{weighted_rate(view):.1%}",
+k3.metric("U.S. rate", f"{weighted_rate(view):.1%}",
           help="Obesity rate re-weighted with NHANES survey weights so it represents the U.S. population "
                "(CDC's official adult figure is 40.3%)")
 k4.metric("Median BMI", f"{view['BMXBMI'].median():.1f}", help="kg/m²; 30 or more = obesity")
-k5.metric("Median kcal/day", f"{view['DR1TKCAL'].median():,.0f}", help="Reported energy intake on the recall day")
+k5.metric("Median kcal", f"{view['DR1TKCAL'].median():,.0f}", help="Reported energy intake on the recall day")
 
 # ------------------------------------------------------------------ row 1
 left, right = st.columns(2)
